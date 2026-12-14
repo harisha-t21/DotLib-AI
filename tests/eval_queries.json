@@ -1,0 +1,194 @@
+[
+ {
+  "q": "What is the timing_sense attribute?",
+  "expect_anchors": [
+   "328.31"
+  ]
+ },
+ {
+  "q": "Syntax of timing_type and its allowed values",
+  "expect_anchors": [
+   "330.7"
+  ]
+ },
+ {
+  "q": "What does define_cell_area do?",
+  "expect_anchors": [
+   "36.22"
+  ]
+ },
+ {
+  "q": "Explain the cell_rise group",
+  "expect_anchors": [
+   "349.33"
+  ]
+ },
+ {
+  "q": "Explain the cell_fall group",
+  "expect_anchors": [
+   "348.21"
+  ]
+ },
+ {
+  "q": "area attribute in a wire_load group",
+  "expect_anchors": [
+   "94.30"
+  ]
+ },
+ {
+  "q": "area attribute of a cell",
+  "expect_anchors": [
+   "101.11"
+  ]
+ },
+ {
+  "q": "Show the syntax of the lu_table_template group",
+  "expect_anchors": [
+   "65.4"
+  ]
+ },
+ {
+  "q": "What is the operating_conditions group?",
+  "expect_anchors": [
+   "72.2"
+  ]
+ },
+ {
+  "q": "How is related_pin used in a timing group?",
+  "expect_anchors": [
+   "326.2"
+  ]
+ },
+ {
+  "q": "What is the cell_footprint attribute?",
+  "expect_anchors": [
+   "102.18"
+  ]
+ },
+ {
+  "q": "Describe the pg_pin group",
+  "expect_anchors": [
+   "209.2"
+  ]
+ },
+ {
+  "q": "What does the three_state attribute define?",
+  "expect_anchors": [
+   "280.10"
+  ]
+ },
+ {
+  "q": "syntax of capacitive_load_unit",
+  "expect_anchors": [
+   "35.4"
+  ]
+ },
+ {
+  "q": "What is the define_group attribute?",
+  "expect_anchors": [
+   "37.23"
+  ]
+ },
+ {
+  "q": "How do I use the define attribute to add a new attribute?",
+  "expect_anchors": [
+   "36.4"
+  ]
+ },
+ {
+  "q": "What does the voltage_map attribute do?",
+  "expect_anchors": [
+   "39.14"
+  ]
+ },
+ {
+  "q": "describe the fanout_length attribute",
+  "expect_anchors": [
+   "96.2"
+  ]
+ },
+ {
+  "q": "What is the leakage_power group?",
+  "expect_anchors": [
+   "199.5"
+  ]
+ },
+ {
+  "q": "time_unit attribute syntax",
+  "expect_anchors": [
+   "33.4"
+  ]
+ },
+ {
+  "q": "what is nom_voltage",
+  "expect_anchors": [
+   "28.25"
+  ]
+ },
+ {
+  "q": "What is the delay_model attribute?",
+  "expect_anchors": [
+   "24.2"
+  ]
+ },
+ {
+  "q": "describe mode_definition group",
+  "expect_anchors": [
+   "202.30"
+  ]
+ },
+ {
+  "q": "What is the internal_power group?",
+  "expect_anchors": [
+   "297.4"
+  ]
+ },
+ {
+  "q": "rise_constraint group syntax",
+  "expect_anchors": [
+   "369.47"
+  ]
+ },
+ {
+  "q": "which attribute says how an input pin affects an output pin as positive or negative unate",
+  "expect_anchors": [
+   "328.31"
+  ]
+ },
+ {
+  "q": "how do I declare a cell's area resource such as pad slots",
+  "expect_anchors": [
+   "36.22"
+  ]
+ },
+ {
+  "q": "attribute that gives the type of a timing arc such as setup rising or hold falling",
+  "expect_anchors": [
+   "330.7"
+  ]
+ },
+ {
+  "q": "group that holds a lookup table of cell delay for rising output",
+  "expect_anchors": [
+   "349.33"
+  ]
+ },
+ {
+  "q": "how to define the rise transition lookup table in a timing group",
+  "expect_anchors": [
+   "371.45"
+  ]
+ },
+ {
+  "q": "which attribute declares the time unit of the library",
+  "expect_anchors": [
+   "33.4"
+  ]
+ },
+ {
+  "q": "how to specify the area per unit length of interconnect wire",
+  "expect_anchors": [
+   "94.30"
+  ]
+ }
+]

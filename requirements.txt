@@ -1,0 +1,16 @@
+
+beautifulsoup4
+lxml
+langchain
+langchain-community
+langchain-text-splitters
+langchain-huggingface
+langchain-chroma
+langchain-google-genai
+sentence-transformers
+chromadb
+rank-bm25
+python-dotenv
+streamlit
+langchain-anthropic
+langchain-openai
