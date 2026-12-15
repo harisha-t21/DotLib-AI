@@ -1,109 +1,88 @@
-"""Make an index usable on a fresh machine (e.g. Streamlit Cloud).
+"""Chunk embeddings for semantic search.
 
-Answering questions needs only the index files, never the manual
-itself. The vector database is a binary cache of ``chunks.jsonl``
-and is not portable between chromadb versions or operating
-systems, so a deployment only needs to ship the two JSONL files and
-rebuild the vectors on first start.
+The index holds only 721 chunks of 384 numbers each (about 1 MB),
+so exact cosine search over an in-memory matrix is faster than a
+vector database and needs no extra service or dependency at query
+time. The matrix is stored next to chunks.jsonl as embeddings.npz
+and is rebuilt only if it is missing or does not match the chunks
+and the embedding model.
 """
 
-import dataclasses
-import json
-import tempfile
-from pathlib import Path
+import numpy as np
 
 import config
 
+FILE_NAME = "embeddings.npz"
 
-def _writable(path):
-    """True if a directory can be created and written at path."""
+
+def matrix_path(paths):
+    return paths.root / FILE_NAME
+
+
+def _valid(data, chunk_ids):
+    return (
+        str(data["model"]) == config.EMBEDDING_MODEL
+        and bool(data["normalized"]) == config.NORMALIZE_EMBEDDINGS
+        and data["chunk_ids"].tolist() == chunk_ids
+        and data["matrix"].shape[0] == len(chunk_ids)
+    )
+
+
+def load_matrix(paths, chunk_ids):
+    """Return the stored matrix, or None if absent or stale."""
+
+    path = matrix_path(paths)
+
+    if not path.is_file():
+        return None
+
     try:
-        path.mkdir(parents=True, exist_ok=True)
-        probe = path / ".write_test"
-        probe.write_text("ok", encoding="utf-8")
-        probe.unlink()
-        return True
-    except OSError:
-        return False
+        with np.load(path, allow_pickle=False) as data:
+            if _valid(data, chunk_ids):
+                return data["matrix"].astype("float32")
+    except (OSError, ValueError, KeyError):
+        pass
+
+    return None
 
 
-def _load_documents(chunks_path):
-    from langchain_core.documents import Document
+def build_matrix(paths, chunks, embeddings, status=print, save=True):
+    """Embed every chunk in order and (optionally) store the result."""
 
-    documents = []
-    with open(chunks_path, encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                record = json.loads(line)
-                documents.append(Document(
-                    page_content=record["text"],
-                    metadata=record["metadata"],
-                ))
-    return documents
+    chunk_ids = [chunk["chunk_id"] for chunk in chunks]
 
+    status(f"Embedding {len(chunks)} chunks (one-time)...")
 
-def rebuild_vectors(paths, status=print):
-    """Rebuild the Chroma store from chunks.jsonl.
-
-    Returns the IndexPaths to use. If the index directory is not
-    writable, the vectors go to a temporary directory instead.
-    """
-
-    if not paths.chunks.is_file():
-        raise FileNotFoundError(
-            f"{paths.chunks} not found (index '{paths.name}')."
-        )
-
-    target = paths.chroma
-
-    if not _writable(target.parent):
-        target = Path(tempfile.gettempdir()) / (
-            f"liberty_chroma_{paths.name}"
-        )
-
-    # A previous attempt that died half-way must not be reused.
-    if target.exists() and not (target / "chroma.sqlite3").exists():
-        import shutil
-        shutil.rmtree(target, ignore_errors=True)
-
-    if (target / "chroma.sqlite3").exists():
-        return dataclasses.replace(paths, chroma=target)
-
-    status("Building the vector index (first start only)...")
-
-    from langchain_chroma import Chroma
-    from langchain_huggingface import HuggingFaceEmbeddings
-
-    documents = _load_documents(paths.chunks)
-
-    embeddings = HuggingFaceEmbeddings(
-        model_name=config.EMBEDDING_MODEL,
-        model_kwargs={"device": config.EMBEDDING_DEVICE},
-        encode_kwargs={
-            "normalize_embeddings": config.NORMALIZE_EMBEDDINGS
-        },
+    matrix = np.array(
+        embeddings.embed_documents(
+            [chunk["text"] for chunk in chunks]
+        ),
+        dtype="float32",
     )
 
-    store = Chroma(
-        collection_name=config.COLLECTION_NAME,
-        embedding_function=embeddings,
-        persist_directory=str(target),
-        collection_metadata={"hnsw:space": "cosine"},
-    )
+    if save:
+        try:
+            np.savez_compressed(
+                matrix_path(paths),
+                matrix=matrix,
+                chunk_ids=np.array(chunk_ids),
+                model=np.array(config.EMBEDDING_MODEL),
+                normalized=np.array(config.NORMALIZE_EMBEDDINGS),
+            )
+        except OSError:
+            status("Could not save embeddings; kept in memory.")
 
-    batch = config.INDEX_BATCH_SIZE
+    return matrix
 
-    for start in range(0, len(documents), batch):
-        part = documents[start:start + batch]
-        store.add_documents(
-            part, ids=[d.metadata["chunk_id"] for d in part]
-        )
 
-    indexed = set(store.get(include=[])["ids"])
+def get_matrix(paths, chunks, embeddings, status=print):
+    """Stored matrix if it matches, otherwise build it."""
 
-    if indexed != {d.metadata["chunk_id"] for d in documents}:
-        raise RuntimeError("Vector index validation failed.")
+    chunk_ids = [chunk["chunk_id"] for chunk in chunks]
 
-    status(f"Vector index ready ({len(documents)} chunks).")
+    matrix = load_matrix(paths, chunk_ids)
 
-    return dataclasses.replace(paths, chroma=target)
+    if matrix is None:
+        matrix = build_matrix(paths, chunks, embeddings, status)
+
+    return matrix

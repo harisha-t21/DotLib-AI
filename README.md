@@ -39,7 +39,8 @@ For example, a user can ask about `timing_sense`, compare `cell_rise` and `cell_
 | HTML parsing | Beautiful Soup, lxml | Extract reference manual content |
 | Embeddings | `BAAI/bge-small-en-v1.5` | Local semantic representations |
 | Embedding runtime | sentence-transformers / langchain-huggingface | CPU inference |
-| Vector database | ChromaDB | Persistent semantic search |
+| Semantic search | NumPy | Exact cosine search over a precomputed `embeddings.npz` matrix (721 × 384) |
+| Index building | ChromaDB | Written by `ingest.py` for index verification; not used at query time |
 | Lexical retrieval | rank-bm25 | Keyword ranking |
 | Exact retrieval | Python identifier index | Match technical names |
 | Generation | Groq API | LLM inference |
@@ -138,7 +139,7 @@ flowchart TD
     D --> F[Structure-aware chunking]
     F --> G[Chunks JSONL with entry IDs]
     G --> H[Local BGE embeddings]
-    H --> I[(Persistent ChromaDB)]
+    H --> I[(embeddings.npz matrix)]
     E --> J[Versioned index and manifest]
     G --> J
     I --> J
@@ -149,7 +150,7 @@ flowchart TD
 2. **Scope annotation:** `parent_group` is derived from manual headings and a small reviewed mapping. `member_of` records group entries that list the construct.
 3. **Syntax normalization:** `structure.py` repairs split declarations such as `area : value /* float */ ;` and checks that the token stream is preserved.
 4. **Structure-aware chunking:** Entries are segmented into prose, syntax and example blocks and packed toward a 420-token target without deliberately splitting code blocks. Chunk headers retain construct name, kind, parent group, page and anchor.
-5. **Embedding and indexing:** `BAAI/bge-small-en-v1.5` produces normalized embeddings locally on CPU. ChromaDB persists the vectors alongside entry and chunk JSONL files and index metadata. BM25 and exact-name indexes are constructed in memory at retrieval initialization.
+5. **Embedding and indexing:** `BAAI/bge-small-en-v1.5` produces normalized embeddings locally on CPU. The vectors are stored as `embeddings.npz` next to the entry and chunk JSONL files and index metadata, and loaded into memory at start-up. At this size (721 chunks) exact NumPy cosine search takes well under a millisecond, so no vector database or hosted embedding service is needed at query time. If the file is missing or does not match the chunks and model, it is rebuilt automatically (a few minutes on CPU). BM25 and exact-name indexes are constructed in memory at retrieval initialization.
 6. **Verification and activation:** Each named index is built separately under `indexes/<name>/`, verified and explicitly activated. The previous index remains available for rollback.
 
 ### 6.2 Online pipeline — question answering
@@ -157,7 +158,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     Q[User question in Streamlit] --> P[Detect named constructs and plan budget]
-    P --> S[Semantic search: ChromaDB]
+    P --> S[Semantic search: NumPy cosine]
     P --> B[Keyword search: BM25]
     P --> E[Exact identifier lookup]
     S --> R[Weighted reciprocal rank fusion]
@@ -253,7 +254,7 @@ The chatbot displays retrieved source IDs, names, construct kinds, manual versio
 | `reports/` | Generated evaluation reports |
 | `docs/images/` | Planned application screenshots |
 
-Each named index contains `entries.jsonl`, `chunks.jsonl`, `index_meta.json` and `chroma_db/`. The legacy layout stores JSONL and metadata under `data/` and ChromaDB under the root `chroma_db/` directory.
+Each named index contains `entries.jsonl`, `chunks.jsonl`, `index_meta.json`, `embeddings.npz` and (when built locally) `chroma_db/`. The legacy layout stores JSONL and metadata under `data/` and ChromaDB under the root `chroma_db/` directory.
 
 ## 8. Evaluation and limitations
 

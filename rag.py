@@ -4,6 +4,7 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+import numpy as np
 from rank_bm25 import BM25Okapi
 
 import config
@@ -57,11 +58,6 @@ class LibertyRetriever:
                     f"entries.jsonl and chunks.jsonl."
                 )
 
-        # Vectors are a cache of chunks.jsonl: recreate them when
-        # absent (fresh deployment) instead of failing.
-        if not self.paths.chroma.exists():
-            from bootstrap import rebuild_vectors
-            self.paths = rebuild_vectors(self.paths)
 
         self.entries = load_jsonl(self.paths.entries)
         self.chunks = load_jsonl(self.paths.chunks)
@@ -87,7 +83,7 @@ class LibertyRetriever:
 
         # Imported lazily so ingestion-only use stays light.
         from langchain_huggingface import HuggingFaceEmbeddings
-        from langchain_chroma import Chroma
+        from bootstrap import get_matrix
 
         self.embeddings = HuggingFaceEmbeddings(
             model_name=config.EMBEDDING_MODEL,
@@ -98,22 +94,31 @@ class LibertyRetriever:
             }
         )
 
-        self.vectorstore = Chroma(
-            collection_name=config.COLLECTION_NAME,
-            embedding_function=self.embeddings,
-            persist_directory=str(self.paths.chroma)
+        # Exact cosine search over an in-memory matrix: 721 x 384
+        # floats, so no vector database is needed at query time.
+        self.matrix = get_matrix(
+            self.paths, self.chunks, self.embeddings
         )
+
+        self.chunk_entry_ids = [
+            chunk["metadata"]["entry_id"]
+            for chunk in self.chunks
+        ]
 
     # --------------------------------------
 
     def semantic_search(self, query, k):
 
-        results = self.vectorstore.similarity_search(
-            query, k=k
+        vector = np.asarray(
+            self.embeddings.embed_query(query), dtype="float32"
         )
 
+        scores = self.matrix @ vector
+
+        order = np.argsort(-scores, kind="stable")[:k]
+
         return list(dict.fromkeys(
-            doc.metadata["entry_id"] for doc in results
+            self.chunk_entry_ids[i] for i in order
         ))
 
     def keyword_search(self, query, k):
