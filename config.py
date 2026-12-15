@@ -189,9 +189,15 @@ MAX_QUERY_LENGTH = 4000
 # CONFIGURATION VALIDATION
 # ==========================================
 
-def validate_config(require_llm=False):
+def validate_config(require_llm=False, require_manual=False):
+    """Check settings.
 
-    if not MANUAL_PATH.is_file():
+    The manual is needed only to build an index (ingest.py passes
+    require_manual=True). Answering questions needs just the index,
+    so a deployment can run without the copyrighted manual.
+    """
+
+    if require_manual and not MANUAL_PATH.is_file():
         raise FileNotFoundError(
             f"Manual not found: {MANUAL_PATH}"
         )

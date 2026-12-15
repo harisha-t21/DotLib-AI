@@ -1,0 +1,18 @@
+{
+  "schema_version": 3,
+  "index_name": "v3_structured",
+  "manual_version": "R-2020.09",
+  "manual_source": "libref.html",
+  "manual_sha256": "db38b253682ce16488e8354035fe31fb140786f1f67ce7e1a84e1410dcb3388f",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "normalize_embeddings": true,
+  "collection_name": "liberty_reference",
+  "chunk_size": 420,
+  "chunk_overlap": 40,
+  "entry_count": 564,
+  "chunk_count": 721,
+  "entries_sha256": "b74716e1512ef7979413457bc899fa32b43573c5da0d453e834b9cd05b024e81",
+  "chunks_sha256": "3959464e0124276ea26f6e0ee599b47af454ec6c1b9f337e6e4c9f6904c72317",
+  "created_at": "2026-12-14T10:10:42.232561+00:00",
+  "validation": "passed"
+}

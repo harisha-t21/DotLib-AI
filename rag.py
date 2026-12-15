@@ -47,17 +47,21 @@ class LibertyRetriever:
 
         self.index_name = self.paths.name
 
-        for path in (
-            self.paths.entries,
-            self.paths.chunks,
-            self.paths.chroma
-        ):
+        for path in (self.paths.entries, self.paths.chunks):
             if not path.exists():
                 raise FileNotFoundError(
-                    f"{path} not found (index "
-                    f"'{self.index_name}'). "
-                    f"Run: python ingest.py --build"
+                    f"Knowledge base files are missing for index "
+                    f"'{self.index_name}' ({path.name}). "
+                    f"Build one with: python ingest.py --build "
+                    f"--name <name>, or deploy the index's "
+                    f"entries.jsonl and chunks.jsonl."
                 )
+
+        # Vectors are a cache of chunks.jsonl: recreate them when
+        # absent (fresh deployment) instead of failing.
+        if not self.paths.chroma.exists():
+            from bootstrap import rebuild_vectors
+            self.paths = rebuild_vectors(self.paths)
 
         self.entries = load_jsonl(self.paths.entries)
         self.chunks = load_jsonl(self.paths.chunks)

@@ -840,7 +840,7 @@ def build_index(name):
             f"name; existing indexes are never overwritten."
         )
 
-    validate_config()
+    validate_config(require_manual=True)
 
     print("=" * 50)
     print(f"LIBERTY REFERENCE AI - BUILD INDEX '{name}'")
@@ -1077,7 +1077,7 @@ def main():
         verify_child(args.verify_child)
 
     elif args.validate:
-        validate_config()
+        validate_config(require_manual=True)
         entries = normalize_entries(annotate_membership(
             parse_entries(clean_lines(extract_lines()))
         ))

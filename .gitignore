@@ -6,6 +6,12 @@ __pycache__/
 chroma_db/
 data/
 .streamlit/secrets.toml
-indexes/
+indexes/*
+!indexes/ACTIVE
+!indexes/v3_structured/
+indexes/v3_structured/*
+!indexes/v3_structured/entries.jsonl
+!indexes/v3_structured/chunks.jsonl
+!indexes/v3_structured/index_meta.json
 reports/
 .claude/
